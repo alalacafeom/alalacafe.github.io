@@ -25,6 +25,7 @@ header.top img{height:30px}
 .tab[aria-selected=true]{background:var(--gold);color:var(--on-gold);border-color:var(--gold);font-weight:600}
 .tab .n{display:inline-block;min-width:20px;margin-inline-start:6px;padding:0 6px;border-radius:999px;background:var(--warn);color:#1a0b07;font-size:12px;font-weight:700}
 .sbtn{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:13px}
+#setBox{display:contents}#setBox[hidden]{display:none}
 .sbtn.on-warn{border-color:rgba(255,140,120,.6);color:var(--warn)}
 .login{max-width:340px;margin:18vh auto 0;padding:24px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:18px}
 .login img{height:44px;margin-bottom:14px}
@@ -224,6 +225,8 @@ svg.chart .bar2{fill:#7fb2ff}
 <button class="tab" role="tab" aria-selected="false" data-tab="analytics"><span>Analytics</span> <span class="ar" lang="ar" dir="rtl">التحليلات</span></button>
 </div>
 <button class="sbtn" id="pause" type="button">🟢 Online orders: On</button>
+<button class="sbtn" id="setTog" type="button" aria-expanded="false">⚙ Settings · إعدادات</button>
+<span id="setBox" hidden>
 <button class="sbtn" id="autoprint" type="button">🖨 Auto-print: On</button>
 <button class="sbtn" id="cfm" type="button">✔ Confirm: Off</button>
 <button class="sbtn" id="aacc" type="button">⚡ Auto-accept: On</button>
@@ -231,7 +234,8 @@ svg.chart .bar2{fill:#7fb2ff}
 <button class="sbtn" id="pmode" type="button">🖨 RawBT 58mm</button>
 <button class="sbtn" id="sound" type="button">🔔 On</button>
 <button class="sbtn" id="logout" type="button">Exit · خروج</button>
-<button class="sbtn" id="ver" type="button" title="Update · تحديث">v13 · 🔄</button>
+</span>
+<button class="sbtn" id="ver" type="button" title="Update · تحديث">v16 · 🔄</button>
 </div></header>
 
 <main class="wrap">
@@ -261,6 +265,8 @@ svg.chart .bar2{fill:#7fb2ff}
 <div id="pLines"></div>
 <input id="pNote" type="text" placeholder="Note · ملاحظة" maxlength="200">
 <label class="redeem" id="pRedeemBox" hidden><input type="checkbox" id="pRedeem"> <span id="pRedeemTx">Free drink · مشروب مجاني</span></label>
+<div style="display:flex;gap:8px;margin:6px 0"><input id="pCpn" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="🎟 Coupon code · كود الكوبون" style="flex:1;text-transform:uppercase;direction:ltr"><button class="btn" id="pCpnGo" type="button">Apply · تطبيق</button></div>
+<p class="err" id="pCpnMsg" hidden></p>
 <div class="chips" id="pDisc" role="group" aria-label="Discount"><span class="dl">Discount · خصم</span>
 <button class="chip" aria-pressed="true" data-pdisc="0">0</button><button class="chip" aria-pressed="false" data-pdisc="10">10%</button><button class="chip" aria-pressed="false" data-pdisc="20">20%</button><button class="chip" aria-pressed="false" data-pdisc="25">25%</button></div>
 <div class="sumln" id="pDiscLn" hidden><span id="pDiscTx">Discount · خصم</span><span id="pDiscAmt">0.000</span></div>
@@ -370,7 +376,7 @@ svg.chart .bar2{fill:#7fb2ff}
       if (!d || !d.ok) { pin = ''; try { sessionStorage.removeItem('alala_pin'); } catch (e) {} if (!silent) showLoginErr('Wrong PIN · الرمز غير صحيح'); return; }
       cfg = d; STAMPS = d.stampsForFree || STAMPS;
       if (APP) { var wv = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; if (wv && +wv < 84) { $('ver').title = 'WebView ' + wv + ' (old) · Update · تحديث'; } }
-      if (!(d.ver >= 11)) { var vb = $('ver'); vb.textContent = 'v13 · ⚠ Apps Script قديم · حدّثه'; vb.style.cssText = 'color:#ff8a7a;border-color:#ff8a7a'; }
+      if (!(d.ver >= 13)) { var vb = $('ver'); vb.textContent = 'v16 · ⚠ Apps Script قديم · حدّثه'; vb.style.cssText = 'color:#ff8a7a;border-color:#ff8a7a'; }
       try { sessionStorage.setItem('alala_pin', p); } catch (e) {}
       $('login').hidden = true; $('app').hidden = false;
       initAudio(); renderPause(); posInit(); refresh(); timer = setInterval(refresh, 6000); bkInit();
@@ -401,6 +407,7 @@ svg.chart .bar2{fill:#7fb2ff}
   $('sound').addEventListener('click', function () { soundOn = !soundOn; this.textContent = soundOn ? '🔔 On' : '🔕 Off'; initAudio(); if (soundOn) beep(); });
   var autoPrint = true;
   try { autoPrint = localStorage.getItem('alala_autoprint') !== '0'; } catch (e) {}
+  $('setTog').addEventListener('click', function () { var h = $('setBox').hidden; $('setBox').hidden = !h; this.setAttribute('aria-expanded', h ? 'true' : 'false'); });
   function renderPrint() { $('autoprint').textContent = autoPrint ? '🖨 Auto-print: On · طباعة تلقائية' : '🖨 Auto-print: Off'; }
   $('autoprint').addEventListener('click', function () { autoPrint = !autoPrint; try { localStorage.setItem('alala_autoprint', autoPrint ? '1' : '0'); } catch (e) {} renderPrint(); });
   renderPrint();
@@ -480,11 +487,13 @@ svg.chart .bar2{fill:#7fb2ff}
     }
     var canRedeem = open && o.phone && lo && lo.canFree && cheapestDrink(o) > 0;
     if (canRedeem && o.wantFree) h += '<div class="lbanner gold">🎁 الزبون طبّق مشروبه المجاني (الخصم مضاف) · Customer applied the free drink (discount included)</div>';
+    if (o.coupon) h += '<div class="lbanner gold">🎟 كوبون · Coupon ' + esc(o.coupon) + (o.discount ? ' (−' + f3(o.discount) + ')' : '') + '</div>';
     h += '<div class="tot"><span>' + (o.discount ? 'Discount −' + f3(o.discount) + ' · ' : '') + 'VAT ' + f3(o.vat) + ' · ' + (o.paidAt ? 'paid ' + timeOf(o.paidAt) : 'Total') + '</span><b>' + f3(o.total) + ' ' + CUR + '</b></div><div class="acts">';
     if (open) {
       var nx = (NEXT[o.type] || NEXT.dinein)[o.status];
       if (nx) h += '<button class="btn ' + nx[2] + '" data-act="status" data-st="' + nx[0] + '" data-id="' + o.id + '">' + nx[1] + '</button>';
       if (canRedeem) h += '<label class="redeem applyb"><input type="checkbox" data-redeem="' + o.id + '"' + (o.wantFree ? ' data-want="1"' : '') + '> <span>🎁 Apply free drink · طبّق المجاني<br><b>−' + f3(cheapestDrink(o)) + '</b></span></label>';
+      if (!o.coupon) h += '<div class="ocpn" style="flex-basis:100%;margin:2px 0;display:flex;gap:6px;align-items:center">🎟 <input class="cin" data-cin="' + o.id + '" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="Coupon · كود" style="flex:1;min-width:0;text-transform:uppercase;direction:ltr"><button type="button" class="btn" data-act="cpn" data-id="' + o.id + '">Apply · تطبيق</button></div>';
       var dp = odisc[o.id] || 0, dnet = Math.max(0, o.subtotal - o.discount), dnew = dp ? Math.round(dnet * dp * 10) / 1000 : 0;
       h += '<div class="odisc" style="flex-basis:100%;margin:2px 0">🏷 Discount · خصم: ' + [0, 10, 20, 25].map(function (p) { return '<button type="button" class="chip" data-act="odisc" data-id="' + o.id + '" data-p="' + p + '" aria-pressed="' + (dp === p) + '">' + (p ? p + '%' : '0') + '</button>'; }).join(' ') +
         (dp ? ' <b>→ ' + f3((dnet - dnew) * (1 + (cfg.vatRate || 0.05))) + ' ' + CUR + '</b>' : '') + '</div>';
@@ -494,11 +503,13 @@ svg.chart .bar2{fill:#7fb2ff}
         '<button class="btn ok" data-act="pay" data-m="card" data-id="' + o.id + '">💳 Card · فيزا</button>' +
         '<button class="btn bad" data-act="status" data-st="cancelled" data-id="' + o.id + '">Cancel · إلغاء</button>';
     } else if (o.payment) {
-      h += '<button class="btn primary" data-act="print" data-id="' + o.id + '">🖨 Invoice · فاتورة</button>';
+      h += '<button class="btn primary" data-act="print" data-id="' + o.id + '">🖨 Invoice · فاتورة</button>' +
+        '<button class="btn" data-act="pm" data-m="' + (o.payment === 'cash' ? 'card' : 'cash') + '" data-id="' + o.id + '">🔁 ' + (o.payment === 'cash' ? 'Change to Card · غيّر إلى فيزا' : 'Change to Cash · غيّر إلى كاش') + '</button>';
     }
     return h + '</div></div>';
   }
   function render() {
+    var ae = document.activeElement; if (ae && ae.getAttribute && ae.getAttribute('data-cin') !== null) return;   // do not rebuild the cards while a code is being typed
     var act = orders.filter(isOpen).sort(function (a, b) { return a.id - b.id; });
     var today = new Date().toDateString();
     var paid = orders.filter(function (o) { return o.payment && new Date(o.paidAt).toDateString() === today; }).sort(function (a, b) { return b.id - a.id; });
@@ -573,6 +584,23 @@ svg.chart .bar2{fill:#7fb2ff}
       if (t.dataset.st === 'cancelled' && !confirm('Cancel order #' + id + '? · إلغاء الطلب؟')) return;
       busy = true; t.disabled = true;
       post({ action: 'status', id: id, status: t.dataset.st }).then(function () { busy = false; refresh(); }).catch(function () { busy = false; });
+    }
+    if (act === 'cpn') {
+      var cin = t.closest('[data-card]').querySelector('[data-cin]'), code = cin ? cin.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() : '';
+      if (code.length < 4) { alert(CPN_ERR.invalid); return; }
+      busy = true; t.disabled = true;
+      post({ action: 'couponapply', id: id, code: code }).then(function (d) {
+        busy = false; if (!d || !d.ok) { alert(d && d.error === 'coupon' ? (CPN_ERR[d.reason] || CPN_ERR.invalid) : ('Error: ' + (d && d.error))); t.disabled = false; return; } refresh();
+      }).catch(function () { busy = false; t.disabled = false; alert('No connection · لا يوجد اتصال'); });
+      return;
+    }
+    if (act === 'pm') {
+      if (!confirm('Order #' + id + ': change payment to ' + (t.dataset.m === 'cash' ? 'CASH · كاش' : 'CARD · فيزا') + '?\nتغيير طريقة الدفع؟')) return;
+      busy = true; t.disabled = true;
+      post({ action: 'paymethod', id: id, method: t.dataset.m }).then(function (d) {
+        busy = false; if (!d || !d.ok) { alert('Error: ' + (d && d.error)); refresh(); return; } afterPay(id);
+      }).catch(function () { busy = false; alert('No connection · لا يوجد اتصال'); });
+      return;
     }
     if (act === 'odisc') { odisc[id] = parseInt(t.dataset.p, 10) || 0; render(); return; }
     if (act === 'pay') {
@@ -798,6 +826,7 @@ svg.chart .bar2{fill:#7fb2ff}
     });
     var fee = pos.type === 'delivery' && pos.cart.length ? (cfg.fee || 0) : 0;
     var disc = $('pRedeem').checked && !$('pRedeemBox').hidden ? cheapest : 0;
+    if (pos.cpn) { var top = 0; pos.cart.forEach(function (l) { var it2 = itemById[l.id]; if (isDrink(it2) && it2.price > top) top = it2.price; }); disc = Math.round(top * pos.cpn.pct / 100); }
     var pd = pos.pct ? Math.round((sum + fee - disc) * pos.pct / 100) : 0;
     var net = sum + fee - disc - pd, vat = Math.round(net * (cfg.vatRate || 0.05));
     return { sum: sum + fee, fee: fee, disc: disc, pd: pd, vat: vat, total: net + vat, drinks: drinks, cheapest: cheapest };
@@ -816,7 +845,7 @@ svg.chart .bar2{fill:#7fb2ff}
     var t = posTotals();
     $('pDiscLn').hidden = !t.pd; $('pDiscTx').textContent = 'Discount ' + pos.pct + '% · خصم'; $('pDiscAmt').textContent = '−' + f3(t.pd / 1000);
     $('pSub').textContent = f3((t.sum - t.disc) / 1000); $('pVat').textContent = f3(t.vat / 1000); $('pTot').textContent = f3(t.total / 1000) + ' ' + CUR;
-    var show = pos.loy && t.drinks > 0 && pos.loy.balance + (t.drinks - 1) >= STAMPS && t.cheapest > 0;
+    var show = !pos.cpn && pos.loy && t.drinks > 0 && pos.loy.balance + (t.drinks - 1) >= STAMPS && t.cheapest > 0;
     $('pRedeemBox').hidden = !show;
     if (show) $('pRedeemTx').textContent = 'Free drink: −' + f3(t.cheapest / 1000) + ' · مشروب مجاني';
   }
@@ -850,13 +879,26 @@ svg.chart .bar2{fill:#7fb2ff}
   function posErr(m) { var e = $('pErr'); e.textContent = m; e.hidden = !m; }
   function posPayload(pay) {
     return { action: 'pos', type: pos.type, table: $('pTable').value, name: $('pName').value.trim(), phone: $('pPhone').value.replace(/\D/g, ''),
-      address: $('pAddr').value.trim(), note: $('pNote').value.trim(), pay: pay || '', redeem: !!(pay && $('pRedeem').checked && !$('pRedeemBox').hidden), discPct: pos.pct || 0,
+      address: $('pAddr').value.trim(), note: $('pNote').value.trim(), pay: pay || '', redeem: !!(!pos.cpn && pay && $('pRedeem').checked && !$('pRedeemBox').hidden), discPct: pos.pct || 0, coupon: pos.cpn ? pos.cpn.code : '',
       items: pos.cart.map(function (l) {
         var it = itemById[l.id], op = l.opt >= 0 ? it.opts[l.opt] : null;
         return { id: l.id, qty: l.qty, price: it.price, drink: isDrink(it), en: it.en + (op ? ' – ' + op.en : ''), ar: it.ar + (op ? ' – ' + op.ar : '') };
       }) };
   }
   var ERR = { table: 'Enter table number · أدخل رقم الطاولة', name: 'Enter name · أدخل الاسم', phone: 'Enter phone · أدخل الجوال', address: 'Enter address · أدخل العنوان', empty: 'Cart is empty · السلة فارغة' };
+  var CPN_ERR = { invalid: 'Invalid code · الكود غير صحيح', used: 'Code already used · الكود مستخدم', expired: 'Code expired · انتهت صلاحية الكود', early: 'Not valid yet · لم يبدأ بعد', nodrink: 'No drink in the order · لا يوجد مشروب في الطلب', has: 'Order already has a code · الطلب فيه كود', busy: 'Too many tries · حاول بعد دقيقة' };
+  $('pCpnGo').addEventListener('click', function () {
+    var m = $('pCpnMsg');
+    if (pos.cpn) { pos.cpn = null; $('pCpn').value = ''; $('pCpn').disabled = false; this.textContent = 'Apply · تطبيق'; m.hidden = true; posRenderCart(); return; }
+    var code = $('pCpn').value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(), btn = this;
+    if (code.length < 4) { m.textContent = CPN_ERR.invalid; m.hidden = false; return; }
+    btn.disabled = true;
+    post({ action: 'couponcheck', code: code }).then(function (d) {
+      btn.disabled = false;
+      if (!d || !d.ok) { m.textContent = CPN_ERR[d && d.reason] || CPN_ERR.invalid; m.hidden = false; return; }
+      pos.cpn = { code: d.code, pct: d.pct }; $('pCpn').value = d.code; $('pCpn').disabled = true; btn.textContent = 'Remove · إزالة'; m.hidden = true; posRenderCart();
+    }).catch(function () { btn.disabled = false; m.textContent = 'No connection · لا يوجد اتصال'; m.hidden = false; });
+  });
   function posSubmit(pay) {
     posErr('');
     if (!pos.cart.length) { posErr(ERR.empty); return; }
@@ -866,14 +908,14 @@ svg.chart .bar2{fill:#7fb2ff}
     busy = true; ['pCash', 'pCard', 'pSend'].forEach(function (i) { $(i).disabled = true; });
     post(posPayload(pay)).then(function (d) {
       busy = false; ['pCash', 'pCard', 'pSend'].forEach(function (i) { $(i).disabled = false; });
-      if (!d || !d.ok) { posErr(ERR[d && d.error] || ('Error: ' + (d && d.error))); return; }
+      if (!d || !d.ok) { if (d && d.error === 'coupon') { pos.cpn = null; $('pCpn').value = ''; $('pCpn').disabled = false; $('pCpnGo').textContent = 'Apply · تطبيق'; posRenderCart(); posErr(CPN_ERR[d.reason] || CPN_ERR.invalid); return; } posErr(ERR[d && d.error] || ('Error: ' + (d && d.error))); return; }
       posClear();
       if (d.paid && Math.abs((d.total || 0) - expTotal) > 0.0006) alert('⚠ المبلغ في الخادم (' + f3(d.total) + ') يختلف عن المبلغ في الشاشة (' + f3(expTotal) + ').\nالخصم لم يُسجّل لأن كود Apps Script قديم. حدّثه ثم انشر نسخة جديدة.\nServer total differs: update Apps Script.');
       if (d.paid) { afterPay(d.id); } else { refresh(); setTab('active'); }
     }).catch(function () { busy = false; ['pCash', 'pCard', 'pSend'].forEach(function (i) { $(i).disabled = false; }); posErr('No connection · لا يوجد اتصال'); });
   }
   function posClear() {
-    pos.cart = []; pos.loy = null; pos.pct = 0; setPct();
+    pos.cart = []; pos.loy = null; pos.pct = 0; setPct(); pos.cpn = null; $('pCpn').value = ''; $('pCpn').disabled = false; $('pCpnGo').textContent = 'Apply · تطبيق'; $('pCpnMsg').hidden = true;
     ['pTable', 'pName', 'pPhone', 'pAddr', 'pNote'].forEach(function (i) { $(i).value = ''; });
     $('pRedeem').checked = false; $('pLoy').hidden = true; posErr(''); posRenderCart();
   }
@@ -894,6 +936,7 @@ svg.chart .bar2{fill:#7fb2ff}
 
   // ---- invoice (80 mm thermal or A4) ----
   function discParts(o) {
+    if (o.coupon && o.discount > 0) return [{ l: 'كوبون · Coupon ' + o.coupon + (o.discPct ? ' + ' + o.discPct + '%' : ''), v: o.discount }];
     var out = [], free = o.redeemed ? cheapestDrink(o) : 0, pct = Math.max(0, o.discount - free);
     if (free) out.push({ l: 'مشروب مجاني · Free drink', v: free });
     if (pct > 0.0004) out.push({ l: 'خصم · Discount' + (o.discPct ? ' ' + o.discPct + '%' : ''), v: pct });
@@ -1298,7 +1341,7 @@ svg.chart .bar2{fill:#7fb2ff}
   setRange('today');
 
   // ---- one-tap update: clears caches and reloads the newest page; also detects when a newer version is published ----
-  var BUILD = '1795685330';
+  var BUILD = '1795960979';
   function doUpdate() {
     try { if (window.caches && caches.keys) caches.keys().then(function (k) { k.forEach(function (x) { caches.delete(x); }); }); } catch (e) {}
     try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(function (r) { r.forEach(function (x) { x.unregister(); }); }).catch(function () {}); } catch (e) {}

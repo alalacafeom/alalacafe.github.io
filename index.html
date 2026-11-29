@@ -158,6 +158,12 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
 .wantfree{display:flex;align-items:center;gap:10px;margin-top:8px;padding:12px;border:2px solid var(--gold);border-radius:12px;color:var(--gold);font-size:14px;font-weight:700}
 .wantfree input{width:24px;height:24px;min-height:0;accent-color:#D9B861;flex:none}
 .wantfree[hidden]{display:none}
+.cpn{margin-top:8px;padding:10px 12px;border:1px dashed var(--gold);border-radius:12px;font-size:14px}
+.cpn[hidden]{display:none}
+.cpn .r{display:flex;gap:8px;margin-top:6px}
+.cpn input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.15em;direction:ltr;min-height:44px}
+.cpn .btn{min-height:44px;padding:0 14px}
+.cpn .m{margin:6px 0 0;font-size:13px}.cpn .m.ok{color:#7ddc9a}.cpn .m.no{color:#ff9a86}
 .wantfree>span{display:flex;flex-direction:column;gap:2px}
 .loy.big{flex-direction:column;align-items:center;gap:8px;margin:14px 0;padding:14px;border:1px solid var(--line2);border-radius:14px}
 .loy.big .dot{width:18px;height:18px}
@@ -259,8 +265,11 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
 <label for="orderNote"><span>Notes</span><span class="ar" lang="ar" dir="rtl">ملاحظات</span></label>
 <textarea id="orderNote" maxlength="200" rows="2"></textarea>
 </div>
+<div class="cpn" id="cpnBox" hidden><div>🎟 Have a code? <span class="ar" lang="ar" dir="rtl">عندك كود خصم؟</span></div>
+<div class="r"><input id="cpnIn" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXXX"><button type="button" class="btn" id="cpnGo">Apply · تطبيق</button></div>
+<p class="m" id="cpnMsg" hidden></p></div>
 <div class="sub"><span>Subtotal <span class="ar" lang="ar" dir="rtl">المجموع</span></span><span id="sumSub">0.000</span></div>
-<div class="sub" id="sumDiscRow" hidden style="color:var(--gold)"><span>🎁 Free drink <span class="ar" lang="ar" dir="rtl">مشروب مجاني</span></span><span id="sumDisc">0.000</span></div>
+<div class="sub" id="sumDiscRow" hidden style="color:var(--gold)"><span id="sumDiscLbl">🎁 Free drink <span class="ar" lang="ar" dir="rtl">مشروب مجاني</span></span><span id="sumDisc">0.000</span></div>
 <div class="sub"><span>VAT 5% <span class="ar" lang="ar" dir="rtl">ضريبة القيمة المضافة</span></span><span id="sumVat">0.000</span></div>
 <div class="sum"><span>Total <span class="ar" lang="ar" dir="rtl">الإجمالي</span></span><span class="v" id="sumTotal">0.000</span></div>
 <p class="note" id="hint"></p>
@@ -421,6 +430,12 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     cart.forEach(function (l) { var it = byId[l.id]; if (it && (DRINK_SECTIONS.indexOf(it.sec.id) >= 0 || it.id === 'others-1') && (!cheap || it.price < cheap)) cheap = it.price; });
     return cheap;
   }
+  function highestDrinkPrice() {
+    var top = 0;
+    cart.forEach(function (l) { var it = byId[l.id]; if (it && (DRINK_SECTIONS.indexOf(it.sec.id) >= 0 || it.id === 'others-1') && it.price > top) top = it.price; });
+    return top;
+  }
+  var cpn = null;   // { code, pct, end } once the server confirmed the code
   function totals() {
     try { updateWant(); } catch (e) {}
     var n = 0, sum = 0;
@@ -429,6 +444,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     sum += fee;
     var disc = 0;
     if ($('wantFreeBox') && !$('wantFreeBox').hidden && $('wantFree').checked) disc = cheapestDrinkPrice();
+    if (cpn) disc = Math.round(highestDrinkPrice() * cpn.pct / 100);
     var vat = Math.round((sum - disc) * VAT_RATE);
     return { n: n, sum: sum, items: items, fee: fee, disc: disc, vat: vat, total: sum - disc + vat };
   }
@@ -606,7 +622,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
       items.push({ id: l.id, qty: l.qty, price: it.price, drink: DRINK_SECTIONS.indexOf(it.sec.id) >= 0 || it.id === 'others-1',
         en: it.en + (op ? ' – ' + op.en : ''), ar: it.ar ? it.ar + (op ? ' – ' + op.ar : '') : '' });
     });
-    return { action: 'order', type: API_URL ? orderType : 'dinein', table: tableValue(), name: nameValue() || (carMode ? 'Car ' + plateValue() : ''), address: addrValue(), phone: phoneValue(), note: $('orderNote').value.trim(), wantFree: !$('wantFreeBox').hidden && $('wantFree').checked, items: items };
+    return { action: 'order', type: API_URL ? orderType : 'dinein', table: tableValue(), name: nameValue() || (carMode ? 'Car ' + plateValue() : ''), address: addrValue(), phone: phoneValue(), note: $('orderNote').value.trim(), wantFree: !$('wantFreeBox').hidden && $('wantFree').checked, coupon: cpn ? cpn.code : '', items: items };
   }
   function cartDrinks() {
     var n = 0;
@@ -639,6 +655,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
   var lastLoy = null;
   function updateWant() {
     var d = cartDrinks(), ok = !!(lastLoy && lastLoy.ok && phoneValue() && d > 0 && (lastLoy.balance || 0) + (d - 1) >= STAMPS), cheap = ok ? cheapestDrinkPrice() : 0;
+    if (cpn) ok = false;                                   // a code and the free drink are not combined
     $('wantFreeBox').hidden = !ok;
     if (!ok) $('wantFree').checked = false;
     $('wfAmt').textContent = ok && cheap ? '(−' + (cheap / 1000).toFixed(3) + ')' : '';
@@ -685,6 +702,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
         btn.disabled = false;
         if (er && er.code === 'paused') { INFO.paused = true; updateActions(); return; }
         if (er && er.code === 'min') { needField('min'); return; }
+        if (er && er.code === 'coupon') { cpn = null; $('cpnIn').value = ''; $('cpnIn').disabled = false; $('cpnGo').textContent = 'Apply · تطبيق'; cpnMsg('The code could not be used (used, expired or no drink). Please check it. · تعذر استخدام الكود، تأكد منه.', false); renderSheet(); return; }
         if (er && er.code === 'soldout') {
           (er.items || []).forEach(function (id) {
             if (byId[id]) byId[id].off = true;
@@ -813,6 +831,8 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     if (t.fee) h += '<li class="line"><div class="info"><span class="nm">Delivery<span class="ar" lang="ar" dir="rtl">رسوم التوصيل</span></span></div><span></span><span class="lp">' + fmt(t.fee) + '</span></li>';
     $('lines').innerHTML = h;
     try { renderUpsell(); } catch (e) {}
+    $('sumDiscLbl').innerHTML = cpn ? '🎟 Code ' + cpn.pct + '% off <span class="ar" lang="ar" dir="rtl">خصم الكود</span>' : '🎁 Free drink <span class="ar" lang="ar" dir="rtl">مشروب مجاني</span>';
+    $('cpnBox').hidden = !API_URL;
     $('sumDiscRow').hidden = !t.disc; $('sumDisc').textContent = '−' + fmt(t.disc) + ' ' + CUR_EN;
     $('sumSub').textContent = fmt(t.sum) + ' ' + CUR_EN;
     $('sumVat').textContent = fmt(t.vat) + ' ' + CUR_EN;
@@ -976,6 +996,24 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
   $('orderNote').addEventListener('input', updateActions);
   $('carPlate').addEventListener('input', function () { $('carField').classList.remove('bad'); updateActions(); });
   $('wantFree').addEventListener('change', function () { renderSheet(); });
+  function cpnMsg(t, ok) { var m = $('cpnMsg'); m.textContent = t; m.className = 'm ' + (ok ? 'ok' : 'no'); m.hidden = !t; }
+  var CPN_ERR = { invalid: 'Invalid code · الكود غير صحيح', used: 'This code was already used · الكود مستخدم', expired: 'This code has expired · انتهت صلاحية الكود', early: 'Not valid yet · الكود لم يبدأ بعد', nodrink: 'Add a drink to use this code · أضف مشروباً', busy: 'Too many tries, wait a minute · حاول بعد دقيقة' };
+  $('cpnGo').addEventListener('click', function () {
+    var code = $('cpnIn').value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (cpn) { cpn = null; $('cpnIn').value = ''; $('cpnIn').disabled = false; $('cpnGo').textContent = 'Apply · تطبيق'; cpnMsg('', true); renderSheet(); return; }
+    if (code.length < 4) { cpnMsg(CPN_ERR.invalid, false); return; }
+    if (!highestDrinkPrice()) { cpnMsg(CPN_ERR.nodrink, false); return; }
+    var btn = this; btn.disabled = true;
+    fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'couponcheck', code: code }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        btn.disabled = false;
+        if (!d || !d.ok) { cpnMsg(CPN_ERR[d && d.reason] || CPN_ERR.invalid, false); return; }
+        cpn = { code: d.code, pct: d.pct, end: d.end }; $('wantFree').checked = false;
+        $('cpnIn').value = d.code; $('cpnIn').disabled = true; btn.textContent = 'Remove · إزالة';
+        cpnMsg('✓ ' + d.pct + '% off one drink · خصم ' + d.pct + '% على مشروب واحد', true); renderSheet();
+      }).catch(function () { btn.disabled = false; cpnMsg('No connection · لا يوجد اتصال', false); });
+  });
   $('phone').addEventListener('input', function () { var cp = cleanPhone(this.value); if (this.value !== cp) this.value = cp; lastLoy = null; updateWant(); updateActions(); lookupLoyalty(); });
   try { var sp = localStorage.getItem('alala_phone'); if (sp) { $('phone').value = sp; } } catch (e) {}
 
