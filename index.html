@@ -319,6 +319,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     return { en: en, ar: ar, price: Math.round(parseFloat(price) * 1000), opts: opts || null, dEn: dEn || '', dAr: dAr || '' };
   }
   var ROSE = [o('Rose', 'روز'), o('Saffron', 'زعفران')];
+  var ICEHOT = [o('Iced', 'بارد'), o('Hot', 'ساخن')];
   var sections = [
     { id: 'special', en: 'Special alala', ar: 'مشروبات ألالا', items: [
       i('alala Shake', 'ألالا شيك', '2.000'),
@@ -358,10 +359,10 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
       i('Pistachio Latte or Matcha', 'بستاشيو لاتيه أو ماتشا', '2.000', [o('Pistachio Latte', 'بستاشيو لاتيه'), o('Matcha', 'ماتشا')])
     ]},
     { id: 'brew', en: 'Brew Coffee', ar: 'قهوة برو', items: [
-      i('Chemex', 'كيمكس', '2.200'),
+      i('Iced or Hot Chemex', 'كيمكس بارد أو ساخن', '2.200', ICEHOT),
       i('Cold Brew', 'كولد برو', '2.300'),
-      i('V60 Prime', '', '2.200'),
-      i('V60 Prime', '', '2.800')
+      i('Iced or Hot V60', 'V60 بارد أو ساخن', '2.200', ICEHOT),
+      i('Iced or Hot V60 Prime', 'V60 Prime بارد أو ساخن', '2.800', ICEHOT)
     ]},
     { id: 'blends', en: 'Refreshers & Blends', ar: 'منعشات ومخفوقات', items: [
       i('Mojito', 'الموهيتو', '1.800',
@@ -392,7 +393,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     { id: 'others', en: 'Others', ar: 'أخرى', items: [
       i('Cookie', 'كوكيز', '0.900'),
       i('Fresh Orange Juice', 'عصير البرتقال', '1.800'),
-      i('Halloumi or Chicken Sandwich', 'ساندويش دجاج أو حلومي', '2.400', [o('Halloumi', 'حلومي'), o('Chicken', 'دجاج')]),
+      i('Halloumi or Turkey Sandwich', 'ساندويش حلومي أو ديك رومي', '2.400', [o('Halloumi', 'حلومي'), o('Turkey', 'ديك رومي')]),
       i('alala Choices', 'اختيارات ألالا كافيه', '0.700')
     ]},
     { id: 'addons', en: 'Add-ons', ar: 'الطلبات الإضافية', items: [
