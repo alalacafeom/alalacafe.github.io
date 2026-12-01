@@ -1350,7 +1350,7 @@ svg.chart .bar2{fill:#7fb2ff}
   setRange('today');
 
   // ---- one-tap update: clears caches and reloads the newest page; also detects when a newer version is published ----
-  var BUILD = '1796042942';
+  var BUILD = '1796068999';
   function doUpdate() {
     try { if (window.caches && caches.keys) caches.keys().then(function (k) { k.forEach(function (x) { caches.delete(x); }); }); } catch (e) {}
     try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(function (r) { r.forEach(function (x) { x.unregister(); }); }).catch(function () {}); } catch (e) {}

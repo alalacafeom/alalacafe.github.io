@@ -320,6 +320,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
   }
   var ROSE = [o('Rose', 'روز'), o('Saffron', 'زعفران')];
   var ICEHOT = [o('Iced', 'بارد'), o('Hot', 'ساخن')];
+  var V60OPT = ICEHOT;
   var sections = [
     { id: 'special', en: 'Special alala', ar: 'مشروبات ألالا', items: [
       i('alala Shake', 'ألالا شيك', '2.000'),
@@ -361,8 +362,8 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     { id: 'brew', en: 'Brew Coffee', ar: 'قهوة برو', items: [
       i('Iced or Hot Chemex', 'كيمكس بارد أو ساخن', '2.200', ICEHOT),
       i('Cold Brew', 'كولد برو', '2.300'),
-      i('Iced or Hot V60', 'V60 بارد أو ساخن', '2.200', ICEHOT),
-      i('Iced or Hot V60 Prime', 'V60 Prime بارد أو ساخن', '2.800', ICEHOT)
+      i('V60', 'V60', '2.200', V60OPT),
+      i('V60 Prime', 'V60 Prime', '2.800', V60OPT)
     ]},
     { id: 'blends', en: 'Refreshers & Blends', ar: 'منعشات ومخفوقات', items: [
       i('Mojito', 'الموهيتو', '1.800',
@@ -403,7 +404,8 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
       i('Évian Water', 'مياه إيفيان', '1.000'),
       i('Water', 'ماء', '0.300'),
       i('Soda Water', 'مياه غازية', '0.600'),
-      i('alala Choices', 'اختيارات ألالا كافيه', '1.200')
+      i('alala Choices', 'اختيارات ألالا كافيه', '1.200'),
+      i('V60 Flavour', 'نكهة V60', '0.300', [o('Peach', 'خوخ'), o('Mango', 'مانجو'), o('Passion', 'باشن')])
     ]}
   ];
 
