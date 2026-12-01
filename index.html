@@ -75,6 +75,8 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
 .chk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .chk{min-height:48px;display:flex;align-items:center;gap:10px;padding:6px 10px;background:transparent;border:1px solid var(--line2);border-radius:12px;text-align:left}
 .chk .box{flex:none;width:22px;height:22px;display:grid;place-items:center;border:1.5px solid var(--line3);border-radius:6px;color:transparent;font-size:14px;font-weight:700;line-height:1}
+.chk .tk[aria-checked=false] .box{color:var(--gold);border-color:var(--gold);font-size:20px}
+.chk .box{width:28px;height:28px}
 .chk .tx{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .chk .tx .en{font-size:13px;font-weight:500}
 .chk .tx .ar{font-size:12px;color:var(--muted)}
@@ -362,8 +364,8 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     { id: 'brew', en: 'Brew Coffee', ar: 'قهوة برو', items: [
       i('Iced or Hot Chemex', 'كيمكس بارد أو ساخن', '2.200', ICEHOT),
       i('Cold Brew', 'كولد برو', '2.300'),
-      i('V60', 'V60', '2.200', V60OPT),
-      i('V60 Prime', 'V60 Prime', '2.800', V60OPT)
+      i('V60', 'في 60', '2.200', V60OPT),
+      i('V60 Prime', 'في 60 برايم', '2.800', V60OPT)
     ]},
     { id: 'blends', en: 'Refreshers & Blends', ar: 'منعشات ومخفوقات', items: [
       i('Mojito', 'الموهيتو', '1.800',
@@ -473,7 +475,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     it.opts.forEach(function (op, k) {
       var kk = keyOf(it.id, k), ln = cart.get(kk), on = !!ln;
       h += '<div class="chk" role="group" aria-checked="' + (on ? 'true' : 'false') + '"><button class="tk" type="button" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '" data-tick="' + it.id + '" data-opt="' + k + '">' +
-        '<span class="box" aria-hidden="true">✓</span><span class="tx"><span class="en">' + esc(op.en) + '</span><span class="ar" lang="ar" dir="rtl">' + esc(op.ar) + '</span></span></button>' +
+        '<span class="box" aria-hidden="true">' + (on ? '✓' : '+') + '</span><span class="tx"><span class="en">' + esc(op.en) + '</span><span class="ar" lang="ar" dir="rtl">' + esc(op.ar) + '</span></span></button>' +
         (on ? '<span class="stp"><button class="add" type="button" data-dec="' + it.id + '" data-opt="' + k + '" aria-label="Remove one">−</button><span class="qty">' + ln.qty + '</span><button class="add" type="button" data-add="' + it.id + '" data-opt="' + k + '" aria-label="Add one">+</button></span>' : '') + '</div>';
     });
     return h + '</div>';
