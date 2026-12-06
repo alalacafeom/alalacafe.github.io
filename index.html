@@ -306,6 +306,29 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
   // Orders backend (Google Apps Script web app URL). Set it in config.js next to this page; empty = WhatsApp only.
   var CFG = window.ALALA || {};
   var API_URL = CFG.API_URL || '';
+  // ---- network layer: every call is retried (up to 4 tries, growing delay, 12 s timeout) and every write carries a request id (rid),
+  // so a dropped connection never shows an error and a retried write is never done twice (the server answers the retry with the first result).
+  function netJSON(url, init, tries, onRetry) {
+    tries = tries || 4;
+    function once(n) {
+      var o = {}, k; for (k in (init || {})) o[k] = init[k];
+      var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, to = 0;
+      if (ctl) { o.signal = ctl.signal; to = setTimeout(function () { ctl.abort(); }, 12000); }
+      return fetch(url, o).then(function (r) { clearTimeout(to); if (r.status >= 500) throw new Error('http ' + r.status); return r.json(); })
+        .catch(function (e) {
+          clearTimeout(to);
+          if (n >= tries) throw e;
+          if (onRetry) onRetry(n);
+          return new Promise(function (res) { setTimeout(res, 800 * n); }).then(function () { return once(n + 1); });
+        });
+    }
+    return once(1);
+  }
+  function netPost(url, body, tries, onRetry) {
+    if (!body.rid) body.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    return netJSON(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, tries, onRetry);
+  }
+
   var ALLOW = CFG.ORDER_TYPES || ['dinein'];   // config.js: add 'pickup', 'delivery' to enable them
   var TRACK = !!CFG.TRACKING;                  // config.js: TRACKING: true shows live order tracking
   var DRINK_SECTIONS = ['special', 'hot', 'cold', 'brew', 'blends'];
@@ -504,7 +527,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
   function loadMenuSheet() {
     if (!API_URL) return;
     try { var cm = JSON.parse(localStorage.getItem('alala_menu') || 'null'); if (cm) applyMenu(cm); } catch (e) {}
-    fetch(API_URL + '?action=menu').then(function (r) { return r.json(); }).then(function (d) {
+    netJSON(API_URL + '?action=menu').then(function (d) {
       if (d && d.ok) { applyMenu(d.items); try { localStorage.setItem('alala_menu', JSON.stringify(d.items)); } catch (e) {} }
     }).catch(function () {});
   }
@@ -671,7 +694,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     clearTimeout(loyTimer);
     if (!API_URL || ph.length < 8) { box.hidden = true; return; }
     loyTimer = setTimeout(function () {
-      fetch(API_URL + '?action=loyalty&phone=' + encodeURIComponent(ph)).then(function (r) { return r.json(); }).then(function (d) {
+      netJSON(API_URL + '?action=loyalty&phone=' + encodeURIComponent(ph), null, 2).then(function (d) {
         if (d && d.ok && phoneValue() === ph) { lastLoy = d; box.innerHTML = loyHTML(d); box.hidden = false; updateWant(); }
       }).catch(function () {});
     }, 400);
@@ -695,8 +718,8 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     btn.disabled = true;
     setHint('Sending your order…', 'جارٍ إرسال طلبك…', false);
     try { localStorage.setItem('alala_phone', phoneValue()); } catch (e) {}
-    fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(orderPayload()) })
-      .then(function (r) { return r.json(); })
+    var pl = orderPayload();
+    netPost(API_URL, pl, 4, function () { setHint('Connection is slow, retrying…', 'الاتصال بطيء، نعيد المحاولة…', false); })
       .then(function (d) {
         if (!d || !d.ok) { var er = new Error(d && d.error || 'failed'); er.code = d && d.error; er.items = d && d.items; throw er; }
         showDone(d);
@@ -747,7 +770,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
   }
   function pollTrack() {
     if (!lastOrder || !API_URL) return;
-    fetch(API_URL + '?action=track&id=' + lastOrder.id).then(function (r) { return r.json(); }).then(function (d) {
+    netJSON(API_URL + '?action=track&id=' + lastOrder.id, null, 2).then(function (d) {
       if (!d || !d.ok || !lastOrder) return;
       var was = lastOrder.status; lastOrder.status = d.status; lastOrder.ahead = d.ahead || 0; lastOrder.reason = d.cancelReason || '';
       if (d.status === 'ready' && was !== 'ready' && was !== 'served') notifyReady();
@@ -767,7 +790,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     t.hidden = false;
     setTimeout(function () { t.hidden = true; }, 15000);
   }
-  function startTracking() { if (!TRACK) return; stopTracking(); pollTrack(); trackTimer = setInterval(pollTrack, 7000); updateChip(); }
+  function startTracking() { if (!TRACK) return; stopTracking(); pollTrack(); trackTimer = setInterval(pollTrack, 9000); updateChip(); }
   function stopTracking() { if (trackTimer) { clearInterval(trackTimer); trackTimer = 0; } }
   function updateChip() {
     var chip = $('trackChip');
@@ -809,7 +832,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     if (!(t >= 1 && t <= 99)) { m.textContent = 'Enter table number · أدخل رقم الطاولة'; return; }
     if (Date.now() - lastCallAt < 60000) { m.textContent = 'Already sent, please wait · تم الإرسال، انتظر قليلاً'; return; }
     $('callGo').disabled = true; m.textContent = '…';
-    fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'call', table: t }) })
+    netPost(API_URL, { action: 'call', table: t })
       .then(function (r) { return r.json(); }).then(function (d) {
         $('callGo').disabled = false;
         if (d && d.ok) { lastCallAt = Date.now(); m.textContent = '✅ The barista is on the way · الباريستا في الطريق إليك'; setTimeout(function () { $('callBox').hidden = true; }, 2500); }
@@ -1009,8 +1032,8 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     if (code.length < 4) { cpnMsg(CPN_ERR.invalid, false); return; }
     if (!highestDrinkPrice()) { cpnMsg(CPN_ERR.nodrink, false); return; }
     var btn = this; btn.disabled = true;
-    fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'couponcheck', code: code }) })
-      .then(function (r) { return r.json(); })
+    cpnMsg('Checking the code… · جارٍ التحقق من الكود…', true);
+    netPost(API_URL, { action: 'couponcheck', code: code }, 3)
       .then(function (d) {
         btn.disabled = false;
         if (!d || !d.ok) { cpnMsg(CPN_ERR[d && d.reason] || CPN_ERR.invalid, false); return; }
@@ -1040,7 +1063,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
   try { var sn = localStorage.getItem('alala_name'); if (sn) $('custName').value = sn; } catch (e) {}
   $('custName').addEventListener('change', function () { try { localStorage.setItem('alala_name', nameValue()); } catch (e) {} });
   if (API_URL) {
-    fetch(API_URL + '?action=info').then(function (r) { return r.json(); }).then(function (d) {
+    netJSON(API_URL + '?action=info').then(function (d) {
       if (d && d.ok) { INFO = d; STAMPS = d.stampsForFree || STAMPS; if (orderType === 'delivery' && !INFO.delivery) orderType = 'dinein'; updateActions(); renderSheet(); }
     }).catch(function () {});
   }

@@ -98,8 +98,30 @@ h1 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-size:24px}
     net: ['Connection problem. Please try again.', 'مشكلة في الاتصال، حاول مرة أخرى.']
   };
   function errText(c) { var e = ERR[c] || ERR.net; return esc(e[0]) + '<br><span class="ar" lang="ar" dir="rtl">' + esc(e[1]) + '</span>'; }
-  function get(q) { return fetch(API + '?' + q).then(function (r) { return r.json(); }); }
-  function post(b) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
+  function get(q) { return netJSON(API + '?' + q); }
+    // ---- network layer: every call is retried (up to 4 tries, growing delay, 12 s timeout) and every write carries a request id (rid),
+  // so a dropped connection never shows an error and a retried write is never done twice (the server answers the retry with the first result).
+  function netJSON(url, init, tries, onRetry) {
+    tries = tries || 4;
+    function once(n) {
+      var o = {}, k; for (k in (init || {})) o[k] = init[k];
+      var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, to = 0;
+      if (ctl) { o.signal = ctl.signal; to = setTimeout(function () { ctl.abort(); }, 12000); }
+      return fetch(url, o).then(function (r) { clearTimeout(to); if (r.status >= 500) throw new Error('http ' + r.status); return r.json(); })
+        .catch(function (e) {
+          clearTimeout(to);
+          if (n >= tries) throw e;
+          if (onRetry) onRetry(n);
+          return new Promise(function (res) { setTimeout(res, 800 * n); }).then(function () { return once(n + 1); });
+        });
+    }
+    return once(1);
+  }
+  function netPost(url, body, tries, onRetry) {
+    if (!body.rid) body.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    return netJSON(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, tries, onRetry);
+  }
+  function post(b) { return netPost(API, b, 4); }
   function ymd(d) { return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); }
 
   function loadAvail() {

@@ -358,13 +358,35 @@ svg.chart .bar2{fill:#7fb2ff}
   function q(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
   // ---- network ----
+  // ---- network layer: every call is retried (up to 4 tries, growing delay, 12 s timeout) and every write carries a request id (rid),
+  // so a dropped connection never shows an error and a retried write is never done twice (the server answers the retry with the first result).
+  function netJSON(url, init, tries, onRetry) {
+    tries = tries || 4;
+    function once(n) {
+      var o = {}, k; for (k in (init || {})) o[k] = init[k];
+      var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, to = 0;
+      if (ctl) { o.signal = ctl.signal; to = setTimeout(function () { ctl.abort(); }, 12000); }
+      return fetch(url, o).then(function (r) { clearTimeout(to); if (r.status >= 500) throw new Error('http ' + r.status); return r.json(); })
+        .catch(function (e) {
+          clearTimeout(to);
+          if (n >= tries) throw e;
+          if (onRetry) onRetry(n);
+          return new Promise(function (res) { setTimeout(res, 800 * n); }).then(function () { return once(n + 1); });
+        });
+    }
+    return once(1);
+  }
+  function netPost(url, body, tries, onRetry) {
+    if (!body.rid) body.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    return netJSON(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, tries, onRetry);
+  }
   function get(params) {
     var qs = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
-    return fetch(API + '?' + qs).then(function (r) { return r.json(); });
+    return netJSON(API + '?' + qs, null, 3);
   }
   function post(body) {
     body.pin = pin;
-    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+    return netPost(API, body, 4);
   }
 
   // ---- login ----
@@ -1354,7 +1376,7 @@ svg.chart .bar2{fill:#7fb2ff}
   setRange('today');
 
   // ---- one-tap update: clears caches and reloads the newest page; also detects when a newer version is published ----
-  var BUILD = '1796210636';
+  var BUILD = '1796594765';
   function doUpdate() {
     try { if (window.caches && caches.keys) caches.keys().then(function (k) { k.forEach(function (x) { caches.delete(x); }); }); } catch (e) {}
     try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(function (r) { r.forEach(function (x) { x.unregister(); }); }).catch(function () {}); } catch (e) {}

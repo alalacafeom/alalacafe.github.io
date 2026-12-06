@@ -216,7 +216,7 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
   function fetchReport(cb) {
     var a = $('rf1').value, b = $('rf2').value || a; if (!a) return;
     $('rmsg').textContent = '… ⏳';
-    fetch(API + '?action=ownerreport&pin=' + encodeURIComponent(pin) + '&from=' + a + '&to=' + b).then(function (r) { return r.json(); }).then(function (d) {
+    netJSON(API + '?action=ownerreport&pin=' + encodeURIComponent(pin) + '&from=' + a + '&to=' + b).then(function (d) {
       if (!d || !d.ok) { $('rmsg').textContent = 'Error · خطأ'; return; } $('rmsg').textContent = ''; cb(d);
     }).catch(function () { $('rmsg').textContent = 'No connection · لا يوجد اتصال'; });
   }
@@ -280,7 +280,7 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
     $('rcsv').addEventListener('click', function () { fetchReport(csvDown); });
   }
   function load() {
-    return fetch(API + '?action=owner&pin=' + encodeURIComponent(pin)).then(function (r) { return r.json(); }).then(function (d) {
+    return netJSON(API + '?action=owner&pin=' + encodeURIComponent(pin)).then(function (d) {
       if (!d || !d.ok) { if (!ok) { $('err').textContent = 'Wrong PIN · الرمز غير صحيح'; $('err').hidden = false; } else { $('dot').className = 'dot off'; } return false; }
       var k1 = $('rf1') ? $('rf1').value : '', k2 = $('rf2') ? $('rf2').value : '';
       ok = true; last = d; $('login').hidden = true; $('app').hidden = false; render(d); buildCoupons(); if (cpnBuilt) loadCoupons();
@@ -293,7 +293,29 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
   // ---------- coupons ----------
   var cpnBuilt = false, cpnData = null, cpnFilter = 'all', cpnLast = null;
   var TPL = 'هلا {name}! 🎉 هذا كود خصم {pct}% على مشروب واحد من ألالا كافيه: {code}\nصالح لين {end}. اكتبه في سلة الطلب أو اعطه للكاشير.';
-  function cpnPost(body) { body.pin = pin; return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
+  // ---- network layer: every call is retried (up to 4 tries, growing delay, 12 s timeout) and every write carries a request id (rid),
+  // so a dropped connection never shows an error and a retried write is never done twice (the server answers the retry with the first result).
+  function netJSON(url, init, tries, onRetry) {
+    tries = tries || 4;
+    function once(n) {
+      var o = {}, k; for (k in (init || {})) o[k] = init[k];
+      var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, to = 0;
+      if (ctl) { o.signal = ctl.signal; to = setTimeout(function () { ctl.abort(); }, 12000); }
+      return fetch(url, o).then(function (r) { clearTimeout(to); if (r.status >= 500) throw new Error('http ' + r.status); return r.json(); })
+        .catch(function (e) {
+          clearTimeout(to);
+          if (n >= tries) throw e;
+          if (onRetry) onRetry(n);
+          return new Promise(function (res) { setTimeout(res, 800 * n); }).then(function () { return once(n + 1); });
+        });
+    }
+    return once(1);
+  }
+  function netPost(url, body, tries, onRetry) {
+    if (!body.rid) body.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    return netJSON(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, tries, onRetry);
+  }
+  function cpnPost(body) { body.pin = pin; return netPost(API, body, 4); }
   function buildCoupons() {
     if (cpnBuilt || !$('cpnPanel')) return; cpnBuilt = true;
     var today = iso(new Date(Date.now() - 9 * 3600000));
@@ -342,7 +364,7 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
     a.download = 'alala-coupons-' + list[0].start + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); }, 500);
   }
   function loadCoupons() {
-    return fetch(API + '?action=ownercoupons&pin=' + encodeURIComponent(pin)).then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { cpnData = d; drawCpnList(); } }).catch(function () {});
+    return netJSON(API + '?action=ownercoupons&pin=' + encodeURIComponent(pin)).then(function (d) { if (d && d.ok) { cpnData = d; drawCpnList(); } }).catch(function () {});
   }
   function drawCpnList() {
     var d = cpnData; if (!d || !$('cpList')) return;
@@ -366,7 +388,7 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
     if (!loaded[t]) { loaded[t] = 1; tabLoad(t); }
   }
   function tabLoad(t) { if (t === 'Menu') loadMenu(); else if (t === 'Cust') loadCust(); else if (t === 'Money') loadMoney(); else if (t === 'Codes') loadCoupons(); }
-  function ownerGet(a, q) { return fetch(API + '?action=' + a + '&pin=' + encodeURIComponent(pin) + (q || '')).then(function (r) { return r.json(); }); }
+  function ownerGet(a, q) { return netJSON(API + '?action=' + a + '&pin=' + encodeURIComponent(pin) + (q || '')); }
   $('nav').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-tab]') : null; if (b) showTab(b.getAttribute('data-tab')); });
 
   // ---------- menu management ----------
