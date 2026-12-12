@@ -191,8 +191,14 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
       '<div class="two"><button type="button" id="rpdf">📄 PDF</button><button type="button" id="rcsv" class="alt">📊 Excel / CSV</button></div>' +
       '<div class="empty" id="rmsg" style="padding:6px 0 0;font-size:12px"></div></div>';
     var al = h; h = '';     h += '<h2>Alerts · تنبيهات (3 days)</h2><div class="box">' + (d.alerts.length ? d.alerts.map(function (a) {
-      var x = a.x || a, tg = a.k === 'cancel' ? '<span class="tag warn">❌ Cancelled · ملغي</span>' : a.k === 'free' ? '<span class="tag gold">🎁 Free drink · مجاني</span>' : a.k === 'coupon' ? '<span class="tag gold">🎟 Coupon · كوبون ' + esc(a.code) + (a.discount ? ' (−' + f3(a.discount) + ')' : '') + '</span>' : a.k === 'edit' ? '<span class="tag warn">✏️ Edited · معدّل ×' + a.n + '</span>' : '<span class="tag warn">🏷 ' + a.pct + '% discount · خصم' + (a.discount ? ' (−' + f3(a.discount) + ')' : '') + '</span>';
+      var x = a.x || a, tg = a.k === 'cancel' ? '<span class="tag warn">❌ Cancelled · ملغي</span>' : a.k === 'free' ? '<span class="tag gold">🎁 Free drink · مجاني</span>' : a.k === 'coupon' ? '<span class="tag gold">🎟 Coupon · كوبون ' + esc(a.code) + (a.discount ? ' (−' + f3(a.discount) + ')' : '') + '</span>' : a.k === 'pedit' ? '<span class="tag warn">' + (a.act === 'delete' ? '🗑 Purchase deleted · مشترى محذوف' : a.act === 'open' ? '⚙️ Opening balance changed · تغيير الرصيد الابتدائي' : a.act === 'check' ? '🧾 Visa check mismatch · فرق في جرد الفيزا' : '✏️ Purchase edited · مشترى معدّل') + '</span>' : a.k === 'edit' ? '<span class="tag warn">✏️ Edited · معدّل ×' + a.n + '</span>' : '<span class="tag warn">🏷 ' + a.pct + '% discount · خصم' + (a.discount ? ' (−' + f3(a.discount) + ')' : '') + '</span>';
       var who = (TYPE[x.type] || x.type || '') + (x.table ? ' ' + esc(x.table) : '') + (x.name ? ' · ' + esc(x.name) : '') + (a.phone ? ' · +' + esc(a.phone) : '');
+      if (a.k === 'pedit') { var pb = a.before || {}, pa = a.after || {}, pbody;
+          var pl = function (z) { return z && z.amount !== undefined ? esc(z.category || '') + ' ' + f3(z.amount) + ' ' + (z.source === 'cash' ? '💵' : '💳') + ' · ' + esc(z.date || '') + (z.note ? ' · ' + esc(z.note) : '') : '—'; };
+          if (a.act === 'open') pbody = (a.before ? f3(pb.amount) + ' (' + esc(pb.date) + ') → ' : 'new → ') + f3(pa.amount) + ' (' + esc(pa.date) + ')';
+          else if (a.act === 'check') pbody = 'Actual ' + f3(pa.actual) + ' · Expected ' + f3(pa.expected) + ' · <b style="color:var(--warn)">Diff ' + (pa.diff > 0 ? '+' : '') + f3(pa.diff) + '</b>';
+          else pbody = a.act === 'delete' ? pl(pb) : pl(pb) + '<br>→ ' + pl(pa);
+          return '<div class="row"><div class="t">' + tg + '<div style="margin:3px 0;color:var(--fg)">' + pbody + '</div><small>' + ago(a.at) + '</small></div><b>' + f3(a.total) + '</b></div>'; }
       return '<div class="row"><div class="t">' + tg + ' #' + a.id + (a.reason ? ' · <b>' + esc(a.reason) + '</b>' : '') +
         (x.items ? '<div style="margin:3px 0;color:var(--fg)">' + esc(x.items) + '</div>' : '') + '<small>' + ago(a.at) + ' · ' + who + '</small></div><b>' + f3(a.total) + '</b></div>'; }).join('') : '<div class="empty">All clear ✓ · لا شيء</div>') + '</div>';
     h += '<h2>Latest paid · آخر المدفوعات</h2><div class="box">' + (d.recent.length ? d.recent.map(function (o) {
@@ -505,8 +511,8 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
       '<input class="fld" id="exD" type="date" value="' + iso(new Date(Date.now() - 9 * 3600000)) + '">' +
       '<input class="fld" id="exN" type="text" maxlength="100" placeholder="Note · ملاحظة" value="' + esc(keep.n) + '">' +
       '<button type="button" class="btn full" id="exAdd" style="margin-top:0">＋ Add · إضافة</button></div></div>' +
-      '<h2>Entries · السجل</h2><div class="box">' + (d.list.length ? d.list.map(function (x) {
-        return '<div class="row"><div class="t">' + esc(x.category) + (x.note ? ' · ' + esc(x.note) : '') + '<small>' + esc(x.date) + '</small></div><b>' + f3(x.amount) + '</b><button type="button" class="rb" data-xd="' + esc(x.id) + '" aria-label="Delete">✕</button></div>'; }).join('') : '<div class="empty">—</div>') + '</div>' +
+      '<a class="btn" style="display:block;text-align:center;text-decoration:none;line-height:46px;margin:12px 0" href="finance.html">💳 Visa &amp; purchases page · صفحة الفيزا والمشتريات</a>' + '<h2>Entries · السجل</h2><div class="box">' + (d.list.length ? d.list.map(function (x) {
+        return '<div class="row"><div class="t">' + esc(x.category) + (x.note ? ' · ' + esc(x.note) : '') + '<small>' + esc(x.date) + ' · ' + (x.source === 'cash' ? '💵' : '💳') + (x.edits ? ' · <span style="color:var(--warn)">✏️ edited ×' + x.edits + ' · معدّل</span>' : '') + '</small></div><b>' + f3(x.amount) + '</b><button type="button" class="rb" data-xd="' + esc(x.id) + '" aria-label="Delete">✕</button></div>'; }).join('') : '<div class="empty">—</div>') + '</div>' +
       '<div class="sub2" style="margin-top:10px">Profit here = sales before VAT minus the expenses you enter. Enter ingredient purchases as expenses for a true profit. · الربح = المبيعات قبل الضريبة − ما تسجله من مصاريف.</div>';
     $('pgMoney').innerHTML = h;
   }
