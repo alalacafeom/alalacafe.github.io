@@ -112,6 +112,44 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
   #rep .pg2{break-before:page;page-break-before:always}
   #rep .free{font-weight:700;background:#fff3c4}#rep .ol td{font-size:9.5px;vertical-align:top}#rep thead{display:table-header-group}
 }
+
+#pvbar{position:fixed;top:0;left:0;right:0;z-index:99;background:#15130f;border-bottom:1px solid var(--line2);padding:8px 10px;display:none;gap:8px;align-items:center;flex-wrap:wrap}
+#pvbar button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--gold);background:var(--gold);color:#1a1405;font-weight:700;font-size:14px}
+#pvbar button.alt{background:transparent;color:var(--gold)}
+#pvbar button#pvprint{flex:1}#pvbar span{flex-basis:100%;color:#a79f8d;font-size:11px;line-height:1.3}
+body.pv #pvbar{display:flex}body.pv #rep{margin-top:118px;padding:10px}
+@media print{#pvbar{display:none!important}}
+</style>
+<style id="pvcss" media="not all">
+  html{color-scheme:light!important}html,body{background:#fff!important;color:#000}header,#login,#app,.nav{display:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #rep{display:block!important;color:#111;font-size:11px;line-height:1.35}
+  #rep .hd{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #111;padding-bottom:8px;margin-bottom:10px}
+  #rep .hd img{height:34px;filter:brightness(0)}
+  #rep .hd .tt{text-align:end}#rep h1{font-size:17px;margin:0}#rep .sub{color:#555;font-size:11px}
+  #rep .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 6px}
+  #rep .kp>div{border:1px solid #bbb;border-radius:6px;padding:6px 8px}
+  #rep .kp .k{font-size:9.5px;color:#555}#rep .kp b{display:block;font-size:15px;margin-top:1px}
+  #rep .kp .big{grid-column:span 2;background:#111;color:#fff;border-color:#111}#rep .kp .big .k{color:#ccc}#rep .kp .big b{font-size:22px}
+  #rep .dl{font-size:10px;font-weight:600}#rep .up{color:#0a7a2f}#rep .dn{color:#b3261e}#rep .big .up{color:#8fe3a8}#rep .big .dn{color:#ffb4ab}
+  #rep .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+  #rep h3{font-size:11.5px;margin:10px 0 4px;padding-bottom:2px;border-bottom:1.5px solid #111;text-transform:uppercase;letter-spacing:.04em}
+  #rep .row2 h3{margin-top:0}
+  #rep table{width:100%;border-collapse:collapse;margin:0 0 4px}
+  #rep th,#rep td{border-bottom:1px solid #ddd;padding:3px 5px;text-align:start;font-size:10.5px}
+  #rep th{background:#eee;font-size:9.5px}#rep td.n,#rep th.n{text-align:end;font-variant-numeric:tabular-nums}
+  #rep tr{break-inside:avoid;page-break-inside:avoid}
+  #rep .pay{display:flex;height:14px;border-radius:7px;overflow:hidden;border:1px solid #111;margin:4px 0}
+  #rep .pay i{display:block;height:100%}
+  #rep .lg{font-size:10px;display:flex;justify-content:space-between}
+  #rep .hrs{display:flex;align-items:flex-end;gap:2px;height:64px;border-bottom:1px solid #111}
+  #rep .hrs i{flex:1;background:#555;min-height:1px;display:block}#rep .hrs i.pk{background:#111}
+  #rep .hl{display:flex;gap:2px;font-size:8px;color:#555}#rep .hl span{flex:1;text-align:center}
+  #rep .bar{display:inline-block;height:6px;background:#555;border-radius:3px;vertical-align:middle}
+  #rep .ft{margin-top:10px;padding-top:6px;border-top:1px solid #bbb;color:#777;font-size:9px;display:flex;justify-content:space-between}
+  #rep section{break-inside:avoid;page-break-inside:avoid}
+  #rep .pg2{break-before:page;page-break-before:always}
+  #rep .free{font-weight:700;background:#fff3c4}#rep .ol td{font-size:9.5px;vertical-align:top}#rep thead{display:table-header-group}
 </style>
 </head>
 <body>
@@ -141,6 +179,7 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
 <div class="wrap pg" id="pgMoney"></div>
 <div class="wrap pg" id="pgCodes"><div id="cpnPanel"></div></div>
 </div>
+<div id="pvbar"><button type="button" id="pvprint">🖨 Print / Save PDF · طباعة / حفظ PDF</button><button type="button" class="alt" id="pvclose">✕</button><span>If nothing opens: browser menu ⋮ → Print / Share → Save as PDF · إذا ما فتحت: من قائمة المتصفح اختر طباعة ثم حفظ PDF</span></div>
 <div id="rep"></div>
 
 <script src="config.js"></script>
@@ -156,6 +195,15 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
     if (!p) return c ? '<div class="d up">new · جديد</div>' : '<div class="d flat">—</div>';
     var x = Math.round((c - p) / p * 100);
     return '<div class="d ' + (x > 0 ? 'up' : x < 0 ? 'down' : 'flat') + '">' + (x > 0 ? '▲ ' : x < 0 ? '▼ ' : '') + Math.abs(x) + '% vs yesterday · عن أمس</div>';
+  }
+  function selfSplit(src) {
+    var r = { self: 0, selfTables: 0, selfTotal: 0, staff: 0, car: 0 };
+    (src || []).forEach(function (x) {
+      if (x.type === 'dinein' && x.who === 'self') { r.self += x.orders; r.selfTables += x.tables; r.selfTotal += x.total; }
+      else if (x.type === 'dinein') r.staff += x.orders;
+      if (x.who === 'self' && x.type !== 'dinein') r.car += x.orders;
+    });
+    return r;
   }
   function tile(k, v, extra, big) { return '<div class="tile' + (big ? ' big' : '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (extra || '') + '</div>'; }
   function bars(rows, nowKey) {
@@ -173,7 +221,8 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
       tile('Orders · الطلبات', t.orders, delta(t.orders, p.orders)) + tile('Avg. order · متوسط الطلب', f3(avg)) +
       tile('💵 Cash · كاش', f3(t.cash)) + tile('💳 Card · فيزا', f3(t.card)) +
       tile('Open now · مفتوحة الآن', d.open.n, '<div class="d flat">' + f3(d.open.total) + ' OMR</div>') +
-      tile('Rooms today · حجوزات', d.bookingsToday) + '</div>';
+      tile('Rooms today · حجوزات', d.bookingsToday) +
+      (function () { var q = selfSplit(d.sources); return tile('🪑 Table orders by guests · طلبات الزبائن من الطاولة', q.self, '<div class="d flat">' + q.selfTables + ' tables · ' + f3(q.selfTotal) + ' OMR · cashier: ' + q.staff + '</div>'); })() + '</div>';
     var home = h; h = '';
     var hrs = rot(d.hours).map(function (x) { return { l: String(x.h), v: x.total }; });
     h += '<h2>By hour · حسب الساعة</h2><div class="box">' + bars(hrs, String(new Date().getHours())) + '</div>';
@@ -242,6 +291,7 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
     var hs = rot(d.hours);
     x += '<div class="row2"><section><h3>Sales by hour · حسب الساعة' + (pk >= 0 && mx ? ' — peak ' + pk + ':00' : '') + '</h3><div class="hrs">' + hs.map(function (h) { return '<i class="' + (h.h === pk ? 'pk' : '') + '" style="height:' + (mx ? Math.max(1, Math.round(h.total / mx * 60)) : 1) + 'px" title=""></i>'; }).join('') + '</div><div class="hl">' + hs.map(function (h) { return '<span>' + (h.h % 3 === 0 ? h.h : '') + '</span>'; }).join('') + '</div></section>' +
       '<section><h3>Order types · أنواع الطلبات</h3><table>' + d.types.map(function (r) { return '<tr><td>' + (TYPE[r.type] || r.type) + '</td><td class="n">' + r.orders + '</td><td class="n">' + f3(r.total) + '</td></tr>'; }).join('') + '</table>' +
+      (function () { var q = selfSplit(d.sources); return '<h3 style="margin-top:8px">Table ordering · الطلب من الطاولة</h3><div>By guests (QR) · من الزبائن <b>' + q.self + '</b> (' + q.selfTables + ' tables) &nbsp; By cashier · من الكاشير <b>' + q.staff + '</b></div>'; })() +
       '<h3 style="margin-top:8px">Customers · العملاء</h3><div>New · جدد <b>' + c.fresh + '</b> &nbsp; Returning · عائدون <b>' + c.returning + '</b> &nbsp; With phone · بجوال <b>' + c.withPhone + '</b> &nbsp; Anonymous · بدون <b>' + c.anonymous + '</b></div></section></div>';
     x += '<section><h3>Daily · يومي</h3><table><tr><th>Date</th><th class="n">Orders</th><th class="n">Subtotal</th><th class="n">Disc.</th><th class="n">VAT</th><th class="n">Total</th><th class="n">Cash</th><th class="n">Card</th></tr>' +
       d.days.map(function (r) { return '<tr><td>' + r.date + '</td><td class="n">' + r.orders + '</td><td class="n">' + f3(r.subtotal) + '</td><td class="n">' + f3(r.discount) + '</td><td class="n">' + f3(r.vat) + '</td><td class="n"><b>' + f3(r.total) + '</b></td><td class="n">' + f3(r.cash) + '</td><td class="n">' + f3(r.card) + '</td></tr>'; }).join('') + '</table></section>';
@@ -282,7 +332,10 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
   function initReports() {
     setR('today');
     $('rch').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-r]') : null; if (b) setR(b.getAttribute('data-r')); });
-    $('rpdf').addEventListener('click', function () { fetchReport(function (d) { $('rep').innerHTML = repHTML(d); setTimeout(function () { window.print(); }, 150); }); });
+    var pvOn = function (on) { document.getElementById('pvcss').media = on ? 'all' : 'not all'; document.body.className = on ? (document.body.className + ' pv') : document.body.className.replace(/\bpv\b/g, ''); if (on) window.scrollTo(0, 0); };
+    $('rpdf').addEventListener('click', function () { fetchReport(function (d) { $('rep').innerHTML = repHTML(d); pvOn(true); }); });
+    $('pvprint').addEventListener('click', function () { try { window.print(); } catch (e) {} });
+    $('pvclose').addEventListener('click', function () { pvOn(false); $('rep').innerHTML = ''; });
     $('rcsv').addEventListener('click', function () { fetchReport(csvDown); });
   }
   function load() {
@@ -534,7 +587,16 @@ input.n3{width:100%;min-height:46px;padding:0 12px;background:var(--bg);border:1
   }
   $('go').addEventListener('click', function () {
     pin = $('pin').value.trim(); if (!pin) return; $('err').hidden = true;
-    load().then(function (r) { if (r) { try { sessionStorage.setItem('alala_owner', pin); } catch (e) {} start(); } });
+    var gb = $('go'); gb.disabled = true;
+    // quick PIN check first, so the person gets in at once while the numbers load
+    netJSON(API + '?action=ownerping&pin=' + encodeURIComponent(pin), {}, 3).then(function (r) {
+      gb.disabled = false;
+      if (!r || !r.ok) { $('err').textContent = 'Wrong PIN · الرمز غير صحيح'; $('err').hidden = false; return; }
+      try { sessionStorage.setItem('alala_owner', pin); } catch (e) {}
+      ok = true; $('login').hidden = true; $('app').hidden = false;
+      if (!last) $('pgHome').innerHTML = '<div class="empty" style="padding:30px;text-align:center;color:var(--muted)">⏳ Loading… · جارٍ التحميل</div>';
+      load().then(function () { start(); });
+    }).catch(function () { gb.disabled = false; $('err').textContent = 'No connection · لا يوجد اتصال'; $('err').hidden = false; });
   });
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('go').click(); });
   $('rf').addEventListener('click', function () { load(); if (curTab !== 'Home' && curTab !== 'Sales') tabLoad(curTab); });

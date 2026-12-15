@@ -199,7 +199,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
 </style>
 </head>
 <body>
-<div id="readyToast" hidden onclick="this.hidden=true" role="alert"></div>
+<div id="readyToast" hidden onclick="this.hidden=true;var c=document.getElementById('trackChip');if(c)c.click()" role="alert"></div>
 <div id="callBox" hidden><div class="cp"><h3>🛎 Call the barista · نداء الباريستا</h3><p>Enter your table number · أدخل رقم طاولتك</p>
 <input id="callTable" type="tel" inputmode="numeric" maxlength="2" placeholder="#">
 <div id="callMsg"></div><div class="r"><button type="button" id="callX">Close · إغلاق</button><button type="button" class="go" id="callGo">Call · نداء</button></div></div></div>
@@ -290,7 +290,12 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
 <ol class="steps" id="steps" aria-live="polite"></ol>
 <p class="note" id="doneNote"></p>
 <div class="loy big" id="doneLoy" hidden></div>
-<a class="btn primary" id="rateBtn" href="https://search.google.com/local/writereview?placeid=ChIJqa8WYH79jT4ROHbV7Gh3S98&source=g.page.m.kd._&laa=lu-desktop-review-solicitation" target="_blank" rel="noopener" style="flex-direction:column;gap:2px;padding:10px 18px;margin-bottom:10px;text-decoration:none"><span>⭐ Your support matters — rate us on Google</span><span class="ar" lang="ar" dir="rtl">دعمكم يهمنا ♥ قيّمونا على Google</span></a>
+<div id="rateCard" hidden style="margin:0 0 12px;padding:14px;border:1px solid var(--gold);border-radius:14px;text-align:center;background:rgba(217,184,97,.08)">
+<div style="font-weight:600;font-size:15px;margin-bottom:2px">Enjoyed your coffee? Rate us on Google</div>
+<div class="ar" lang="ar" dir="rtl" style="font-size:15px;margin-bottom:6px">استمتعت بقهوتك؟ قيّمنا على Google</div>
+<a id="rateBtn" href="https://search.google.com/local/writereview?placeid=ChIJqa8WYH79jT4ROHbV7Gh3S98" target="_blank" rel="noopener" aria-label="Rate us on Google" style="display:block;text-decoration:none;color:var(--gold);font-size:38px;letter-spacing:6px;line-height:1.15;padding:4px 0">★★★★★</a>
+<div style="font-size:12px;color:var(--muted)">Tap the stars · opens Google, takes 10 seconds<br><span class="ar" lang="ar" dir="rtl">اضغط على النجوم · تفتح صفحة التقييم وتأخذ ١٠ ثوانٍ</span></div>
+</div>
 <button class="btn" id="doneClose" type="button"><span>Done</span><span class="ar" lang="ar" dir="rtl">تم</span></button>
 </div>
 <div class="empty" id="emptyBody" hidden>Your order is empty · طلبك فارغ</div>
@@ -756,8 +761,9 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
   function stepIndex(st) { return { 'new': 0, preparing: 1, ready: 2, served: 3 }[st] || 0; }
   function renderSteps() {
     var o = lastOrder, ol = $('steps');
-    if (!o || !TRACK) { ol.innerHTML = ''; return; }
+    if (!o || !TRACK) { ol.innerHTML = ''; $('rateCard').hidden = true; return; }
     if (o.status === 'cancelled') {
+      $('rateCard').hidden = true;
       ol.innerHTML = '<li class="on" style="grid-column:1/-1;padding-top:0;color:var(--warn)">' + (o.reason === 'unavailable' ? 'Sorry, an item was unavailable and the order was cancelled · عذراً، أحد الأصناف غير متوفر وتم إلغاء الطلب' : 'Order cancelled · تم إلغاء الطلب') + '</li>';
       return;
     }
@@ -767,6 +773,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
     });
     if (o.status === 'new' && o.ahead > 0) h += '<li style="grid-column:1/-1;padding-top:6px">' + o.ahead + ' order' + (o.ahead > 1 ? 's' : '') + ' ahead of you · ' + o.ahead + ' طلبات قبلك</li>';
     ol.innerHTML = h;
+    $('rateCard').hidden = !(o.status === 'ready' || o.status === 'served');
   }
   function pollTrack() {
     if (!lastOrder || !API_URL) return;
@@ -786,7 +793,7 @@ h2 .ar{font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;font-weight:600
       [0, 0.25, 0.5].forEach(function (t) { var o = rAudio.createOscillator(), g = rAudio.createGain(); o.frequency.value = 880; o.connect(g); g.connect(rAudio.destination); g.gain.setValueAtTime(0.2, rAudio.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, rAudio.currentTime + t + 0.2); o.start(rAudio.currentTime + t); o.stop(rAudio.currentTime + t + 0.22); });
     } catch (e) {}
     var t = $('readyToast');
-    t.innerHTML = '☕ Your order is ready! · طلبك جاهز!<br><span style="font-size:14px;font-weight:500">Your support matters ♥ · دعمكم يهمنا — افتح تفاصيل الطلب للتقييم</span>';
+    t.innerHTML = '☕ Your order is ready! · طلبك جاهز!<br><span style="font-size:14px;font-weight:500">Enjoyed it? Tap here and rate us ⭐ · أعجبتك؟ اضغط هنا وقيّمنا ⭐</span>';
     t.hidden = false;
     setTimeout(function () { t.hidden = true; }, 15000);
   }
